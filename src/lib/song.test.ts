@@ -36,16 +36,16 @@ describe("normalizeSong", () => {
 });
 
 describe("songToMidi", () => {
-  it("writes a type-1 file with a tempo track and three instrument tracks", () => {
+  it("writes a type-1 file with a tempo track and a chord track", () => {
     const bytes = songToMidi(exampleSong());
     const text = (i: number, n: number) => String.fromCharCode(...bytes.slice(i, i + n));
     expect(text(0, 4)).toBe("MThd");
     expect(bytes[9]).toBe(1); // format 1
-    expect(bytes[11]).toBe(4); // 4 tracks
+    expect(bytes[11]).toBe(2); // 2 tracks
     expect(text(14, 4)).toBe("MTrk");
     let count = 0;
     for (let i = 0; i < bytes.length - 3; i++) if (text(i, 4) === "MTrk") count++;
-    expect(count).toBe(4);
+    expect(count).toBe(2);
   });
 });
 
@@ -53,6 +53,8 @@ describe("normalizeSong playback settings", () => {
   it("falls back to defaults for unknown styles and bad mix levels", () => {
     const s = normalizeSong({ ...blankSong(), style: "toString", mix: { chords: "loud", bass: 3, melody: -1 } } as never);
     expect(s.style).toBe("block");
+    // The pads no longer play arpeggios; songs saved that way fall back to block chords.
+    expect(normalizeSong({ ...blankSong(), style: "arpeggio" } as never).style).toBe("block");
     expect(s.mix).toEqual({ chords: 0.8, bass: 1, melody: 0 });
   });
 });

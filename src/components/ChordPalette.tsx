@@ -16,7 +16,7 @@ interface Props {
   cursor: number;
   onPlace: (degree: number) => void;
   onBrush: (patch: Partial<Brush>) => void;
-  /** Extra controls under the palette (how the pads play, level). */
+  /** Extra controls under the palette (how the chords play, level). */
   children?: ReactNode;
 }
 
@@ -36,9 +36,9 @@ export function ChordPalette({ song, brush, cursor, onPlace, onBrush, children }
     [t, "/" + analyzeChord({ degree: t, type: "triad", inv: 0, borrowed: brush.borrowed }, song.key, song.mode).numeral] as const)];
 
   return (
-    <Panel label="Pads">
+    <Panel label="Chords">
       <p className="text-sm text-muted-foreground">
-        Tap a chord to add it at the cursor in the Pads lane.{" "}
+        Tap a chord to add it at the cursor in the Chords lane.{" "}
         <span className="whitespace-nowrap">{keyName(song.key, song.mode)} {MODE_LABEL[song.mode].toLowerCase()} · borrowed from {MODE_LABEL[PARALLEL[song.mode]].toLowerCase()}</span>
       </p>
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">

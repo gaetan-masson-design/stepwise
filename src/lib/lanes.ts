@@ -1,55 +1,42 @@
-import { arrangeChords, type Hit } from "./arrange";
-import { BOTTOM_STEP, TOP_STEP, type Arrangement, type Chord } from "./song";
-
-/** The four layers of a loop, top to bottom. */
-export type Layer = "pads" | "arp" | "bass" | "melody";
-export const LAYERS: Layer[] = ["pads", "arp", "bass", "melody"];
-export const LAYER_LABEL: Record<Layer, string> = { pads: "Pads", arp: "Arp", bass: "Bass", melody: "Melody" };
+/** The loop's lanes. Only the chords for now; other layers may come back later. */
+export type Layer = "chords";
+export const LAYER_LABEL: Record<Layer, string> = { chords: "Chords" };
 
 /**
- * Pixels per beat so the whole loop fits `width` at zoom 1. Zooming multiplies it (the lanes
- * then scroll sideways inside the loop view, never the page).
+ * How many bars fit on one row of the loop, read like a chord chart: 2 on a phone, 4 on a
+ * tablet, 8 on a wide screen. Each bar stays wide enough to tap a one-beat chord.
  */
-export const fitBeatWidth = (width: number, beats: number, zoom = 1) =>
-  beats > 0 && width > 0 ? (width / beats) * zoom : 0;
+export const barsPerRow = (width: number) => (width < 480 ? 2 : width < 960 ? 4 : 8);
 
-export const ZOOMS = [1, 2, 4] as const;
-export const nextZoom = (z: number) => ZOOMS[(ZOOMS.indexOf(z as (typeof ZOOMS)[number]) + 1) % ZOOMS.length];
+/** One row's piece of an item that may wrap across rows. Times are in beats. */
+export interface Segment {
+  row: number;
+  /** Start within the row. */
+  start: number;
+  dur: number;
+  /** The item starts in this piece (round its left side, show its label). */
+  first: boolean;
+  /** The item ends in this piece (round its right side, put the resize grip here). */
+  last: boolean;
+}
 
-/** A note drawn in a read-only lane, with the degree of the chord it belongs to (for its colour). */
-export interface LaneHit extends Hit { degree: number }
-
-const withDegree = (hits: Hit[], chords: Chord[]): LaneHit[] =>
-  hits.map((h) => ({ ...h, degree: chords.find((c) => h.start >= c.start && h.start < c.start + c.dur)?.degree ?? 1 }));
+/** Splits [start, start + dur) into one piece per row it crosses. */
+export function rowSegments(start: number, dur: number, rowBeats: number): Segment[] {
+  const end = start + dur;
+  const out: Segment[] = [];
+  for (let row = Math.floor(start / rowBeats); row * rowBeats < end; row++) {
+    const a = Math.max(start, row * rowBeats);
+    const b = Math.min(end, (row + 1) * rowBeats);
+    out.push({ row, start: a - row * rowBeats, dur: b - a, first: a === start, last: b === end });
+  }
+  return out;
+}
 
 /**
- * What the Arp and Bass lanes draw. The arp is the arpeggio the chords would play (Phase 1 gives
- * it its own layer); the bass is what plays now.
+ * Where a point in time sits on the rows. A beat on a row break belongs to the start of the next
+ * row, except the very end of the loop, which stays at the end of the last row.
  */
-export function laneHits(song: Arrangement) {
-  const arp = arrangeChords({ ...song, style: "arpeggio" }).pad;
-  const { bass } = arrangeChords(song);
-  return { arp: withDegree(arp, song.chords), bass: withDegree(bass, song.chords) };
+export function rowSpot(beat: number, rowBeats: number, total: number) {
+  const row = beat >= total ? Math.max(0, Math.ceil(total / rowBeats) - 1) : Math.floor(beat / rowBeats);
+  return { row, x: beat - row * rowBeats };
 }
-
-/** Lowest and highest pitch in a set of hits, padded so a flat line still has some height. */
-export function pitchRange(hits: Hit[]): [number, number] {
-  const notes = hits.flatMap((h) => h.notes);
-  if (!notes.length) return [0, 1];
-  const lo = Math.min(...notes), hi = Math.max(...notes);
-  return hi - lo < 4 ? [lo - 2, hi + 2] : [lo, hi];
-}
-
-/** Fraction from the top (0) to the bottom (1) of a lane for a pitch in [lo, hi]. */
-export const pitchY = (pitch: number, [lo, hi]: [number, number]) => (hi - pitch) / (hi - lo || 1);
-
-/** Same for a melody step, over the melody's full range. */
-export const stepY = (step: number) => (TOP_STEP - step) / (TOP_STEP - BOTTOM_STEP);
-
-/** The first bar of the melody editor's window that shows `bar`, for windows of `size` bars. */
-export const windowStart = (bar: number, size: number, bars: number) =>
-  Math.max(0, Math.min(Math.floor(bar / size) * size, Math.max(0, bars - size)));
-
-/** The window one page earlier (-1) or later (+1), staying on the same aligned windows both ways. */
-export const pageWindow = (start: number, dir: -1 | 1, size: number, bars: number) =>
-  windowStart(dir > 0 ? start + size : start - 1, size, bars);

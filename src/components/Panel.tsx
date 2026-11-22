@@ -11,9 +11,6 @@ export function Panel({ label, children, className }: { label: string; children:
   );
 }
 
-/** A plain-words note under a layer's tools. */
-export const Hint = ({ children }: { children: ReactNode }) => <p className="max-w-prose text-sm text-muted-foreground">{children}</p>;
-
 /** Volume for one layer, 0..1. */
 export function LevelSlider({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (

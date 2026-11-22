@@ -49,13 +49,16 @@ export type Action =
 
 const HISTORY = 100;
 
+/** Where the next chord goes in a freshly opened song: right after its last chord (bar 1 if empty). */
+export const chordsEnd = (song: Song) => Math.max(0, ...song.chords.map((c) => c.start + c.dur));
+
 export function initState(song: Song): EditorState {
   return {
     song,
     past: [],
     future: [],
     sel: null,
-    cursor: totalBeats(song),
+    cursor: chordsEnd(song),
     brush: { type: "triad", inv: 0, borrowed: false, applied: 0, dur: 4 },
     noteDur: 1,
     playhead: 0,
@@ -175,7 +178,7 @@ export function reducer(s: EditorState, a: Action): EditorState {
       return a.record === false ? { ...s, song: next, brush } : commit(s, next, { brush });
     }
     case "replaceSong":
-      return commit(s, a.song, { sel: null, cursor: totalBeats(a.song), playhead: 0, brush: validBrush(s.brush, a.song.mode) });
+      return commit(s, a.song, { sel: null, cursor: chordsEnd(a.song), playhead: 0, brush: validBrush(s.brush, a.song.mode) });
     case "setPlayhead":
       return { ...s, playhead: a.beat };
     case "editItem": {

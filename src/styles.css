@@ -42,7 +42,7 @@
   --destructive: oklch(0.58 0.21 27);
   --ring: var(--primary);
 
-  /* Loop view and melody editor */
+  /* Loop view */
   --playhead: oklch(0.7 0.15 60);
   --cursor: var(--primary);
   --warning: var(--playhead);
@@ -176,8 +176,8 @@
   --duration-fast: 80ms;
   --duration-base: 150ms;
   --duration-slow: 300ms;
-  /* The bottom dock never takes more than this, so the loop stays in view */
-  --dock-max-h: 44dvh;
+  /* The loop never takes more than this; longer loops scroll inside it, leaving room for the chord tools */
+  --loop-max-h: 50dvh;
   /* Safe-area insets (notch, home indicator) */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -239,7 +239,7 @@
 }
 
 /*
- * Lane and melody-editor grids. The components set --bw (one beat), --bar (one bar) and --rh (one melody row)
+ * Lane grid. The loop view sets --bw (one beat) and --bar (one bar)
  * from its geometry; lines use the border tokens.
  */
 @utility grid-beats {
@@ -247,13 +247,6 @@
     linear-gradient(to right, var(--border) 1px, transparent 1px),
     linear-gradient(to right, var(--border-subtle) 1px, transparent 1px);
   background-size: var(--bar) 100%, var(--bw) 100%;
-}
-@utility grid-melody {
-  background-image:
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
-  background-size: var(--bar) 100%, var(--bw) 100%, 100% var(--rh);
 }
 @utility ruler-ticks {
   background-image: linear-gradient(to right, var(--border) 1px, transparent 1px);

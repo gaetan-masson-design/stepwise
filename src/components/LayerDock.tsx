@@ -19,13 +19,13 @@ interface Props {
 }
 
 /**
- * The bottom of the screen: the selected layer's tools. Tap its header to fold it away so the
- * loop gets the room; undo and redo stay in reach either way.
+ * The chord tools, filling the screen below the chord lane. Tap the header to fold them away;
+ * undo and redo stay in reach either way.
  */
 export function LayerDock(p: Props) {
   const Icon = LAYER_ICON[p.layer];
   return (
-    <div className="flex flex-col border-t bg-surface pb-(--safe-bottom)">
+    <div className={cn("flex flex-col border-t bg-surface pb-(--safe-bottom)", p.open ? "min-h-0 flex-1" : "mt-auto")}>
       <div className="flex items-center gap-1 px-2 sm:px-3">
         <Button
           variant="ghost"
@@ -44,7 +44,7 @@ export function LayerDock(p: Props) {
         <Button variant="ghost" size="icon" aria-label="Redo" disabled={!p.canRedo} onClick={p.onRedo}><Redo2 /></Button>
       </div>
       {p.open && (
-        <div id="layer-tools" className="max-h-(--dock-max-h) overflow-y-auto overscroll-contain border-t px-3 pt-3 pb-4 sm:px-4">
+        <div id="layer-tools" className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t px-3 pt-3 pb-4 sm:px-4">
           {p.children}
         </div>
       )}

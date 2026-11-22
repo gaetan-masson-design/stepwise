@@ -21,8 +21,10 @@ interface Drag {
 interface Options {
   /** Pixels per beat. */
   beatWidth: number;
-  /** Pixels per melody row (vertical drags move notes by rows). */
+  /** Pixels per row. Vertical drags move notes by pitch rows, or chords by `rowBeats`. */
   rowHeight: number;
+  /** Beats per row when chords wrap onto rows: dragging a chord down a row moves it this far later. */
+  rowBeats?: number;
   /** Song length in beats. */
   total: number;
   /** Items still in the song, so a drag ends if its item is deleted or undone mid-drag. */
@@ -40,6 +42,19 @@ interface Options {
 export function useItemDrag(o: Options) {
   const [drag, setDrag] = useState<Drag | null>(null);
 
+  /** Where the drag would leave the item with the pointer at (x, y). */
+  const dragTo = (d: Drag, x: number, y: number): Drag => {
+    const rows = d.kind === "chord" && o.rowBeats ? Math.round((y - d.y0) / o.rowHeight) : 0;
+    const dBeat = Math.round(((x - d.x0) / o.beatWidth) * 2) / 2 + rows * (o.rowBeats ?? 0);
+    const { orig } = d;
+    if (d.resize) return { ...d, dur: Math.max(MIN_DUR, Math.min(o.total - orig.start, orig.dur + dBeat)) };
+    const start = Math.max(0, Math.min(o.total - orig.dur, orig.start + dBeat));
+    const step = d.kind === "note"
+      ? Math.max(BOTTOM_STEP, Math.min(TOP_STEP, orig.step - Math.round((y - d.y0) / o.rowHeight)))
+      : 0;
+    return { ...d, start, step };
+  };
+
   const handlers = (kind: Kind, item: Item) => ({
     "data-item": kind,
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
@@ -52,24 +67,15 @@ export function useItemDrag(o: Options) {
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       if (!drag || drag.pointer !== e.pointerId) return;
-      const dBeat = Math.round(((e.clientX - drag.x0) / o.beatWidth) * 2) / 2;
-      const { orig } = drag;
-      if (drag.resize) {
-        const dur = Math.max(MIN_DUR, Math.min(o.total - orig.start, orig.dur + dBeat));
-        if (dur !== drag.dur) setDrag({ ...drag, dur });
-        return;
-      }
-      const start = Math.max(0, Math.min(o.total - orig.dur, orig.start + dBeat));
-      const step = kind === "note"
-        ? Math.max(BOTTOM_STEP, Math.min(TOP_STEP, orig.step - Math.round((e.clientY - drag.y0) / o.rowHeight)))
-        : 0;
-      if (start === drag.start && step === drag.step) return;
-      if (step !== drag.step) o.onPreviewStep(step);
-      setDrag({ ...drag, start, step });
+      const next = dragTo(drag, e.clientX, e.clientY);
+      if (next.start === drag.start && next.dur === drag.dur && next.step === drag.step) return;
+      if (next.step !== drag.step) o.onPreviewStep(next.step);
+      setDrag(next);
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
       if (!drag || drag.pointer !== e.pointerId) return;
-      const { orig, start, dur, step } = drag;
+      // Use where the pointer lifted, in case the last move event came a little earlier.
+      const { orig, start, dur, step } = dragTo(drag, e.clientX, e.clientY);
       setDrag(null);
       if (start !== orig.start || dur !== orig.dur || step !== orig.step)
         o.onEdit(drag.kind, drag.id, start, dur, drag.kind === "note" ? step : undefined);
