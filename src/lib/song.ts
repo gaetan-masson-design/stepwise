@@ -38,7 +38,7 @@ export interface Song {
 }
 
 /** What playback and export depend on (not the title or mixer). */
-export type Arrangement = Pick<Song, "chords" | "notes" | "bpm" | "key" | "mode" | "bars" | "beatsPerBar" | "loop" | "metronome" | "style">;
+export type Arrangement = Pick<Song, "chords" | "bpm" | "key" | "mode" | "bars" | "beatsPerBar" | "loop" | "metronome" | "style">;
 
 /** Melody grid range, in diatonic steps from the tonic. */
 export const TOP_STEP = 14;
@@ -73,16 +73,9 @@ export function exampleSong(): Song {
     [1, "triad", 0], [5, "triad", 1], [6, "triad", 0], [4, "triad", 0],
     [1, "triad", 0], [5, "triad", 0], [4, "triad", 0], [5, "seventh", 0],
   ];
-  const notes: [number, number, number][] = [
-    [0, 1, 4], [1, 0.5, 2], [1.5, 0.5, 3], [2, 1, 4], [3, 1, 7], [4, 1.5, 6], [5.5, 0.5, 4], [6, 2, 1],
-    [8, 1, 0], [9, 0.5, 2], [9.5, 0.5, 0], [10, 1, 5], [11, 1, 4], [12, 1, 3], [13, 1, 5], [14, 2, 7],
-    [16, 1, 4], [17, 0.5, 2], [17.5, 0.5, 3], [18, 1, 4], [19, 1, 9], [20, 1.5, 8], [21.5, 0.5, 6], [22, 2, 4],
-    [24, 1, 5], [25, 1, 7], [26, 1, 8], [27, 1, 7], [28, 1, 6], [29, 1, 4], [30, 2, 8],
-  ];
   return blankSong({
     title: "Lantern song (example)",
     chords: chords.map(([degree, type, inv], i) => ({ id: newId(), start: i * 4, dur: 4, degree, type, inv, borrowed: false, applied: 0 })),
-    notes: notes.map(([start, dur, step]) => ({ id: newId(), start, dur, step, acc: 0 })),
   });
 }
 

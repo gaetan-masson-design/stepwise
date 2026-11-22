@@ -5,6 +5,14 @@ import { initState, reducer, type Action, type EditorState } from "./state";
 const run = (s: EditorState, ...actions: Action[]) => actions.reduce(reducer, s);
 
 describe("editor reducer", () => {
+  it("puts the first chord of an empty song in bar 1, and the next one after the last chord", () => {
+    const s = run(initState(blankSong()), { type: "placeChord", degree: 1 });
+    expect(s.song.chords.map((c) => [c.start, c.dur])).toEqual([[0, 4]]);
+    expect(s.song.bars).toBe(8);
+    expect(initState(s.song).cursor).toBe(4);
+    expect(run(s, { type: "replaceSong", song: blankSong() }).cursor).toBe(0);
+  });
+
   it("undoes and redoes", () => {
     const s = run(initState(blankSong()), { type: "setCursor", beat: 0 }, { type: "placeChord", degree: 1 }, { type: "placeChord", degree: 5 });
     const undone = run(s, { type: "undo" });
@@ -44,12 +52,12 @@ describe("editor reducer", () => {
 
   it("keeps playback settings through undo and redo", () => {
     let s = run(initState(blankSong()), { type: "placeChord", degree: 1 });
-    s = run(s, { type: "updateSong", patch: { style: "arpeggio", mix: { chords: 1, bass: 0, melody: 0.5 } }, record: false });
+    s = run(s, { type: "updateSong", patch: { style: "pulse", mix: { chords: 1, bass: 0, melody: 0.5 } }, record: false });
     const undone = run(s, { type: "undo" });
     expect(undone.song.chords).toHaveLength(0);
-    expect(undone.song.style).toBe("arpeggio");
+    expect(undone.song.style).toBe("pulse");
     expect(undone.song.mix.bass).toBe(0);
-    expect(run(undone, { type: "redo" }).song.style).toBe("arpeggio");
+    expect(run(undone, { type: "redo" }).song.style).toBe("pulse");
   });
 
   it("never duplicates or places past the maximum length", () => {
